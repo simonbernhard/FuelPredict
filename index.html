@@ -35,6 +35,11 @@
     <h2 id="results-heading">Tankstellen in der Nähe</h2>
     <p id="search-status" role="status" aria-live="polite">Noch keine Tankstellen geladen.</p><div id="station-results" class="station-results"></div>
   </section>
+  <section class="card wide" id="day-chart" aria-labelledby="chart-heading" hidden>
+    <h2 id="chart-heading">Tagesverlauf</h2>
+    <p>Simulierte Daten: typisches Tagesmuster, ausgehend vom aktuellen Preis.</p>
+    <div class="chart-box"><canvas id="price-chart" role="img" aria-label="Simulierter Preisverlauf über den Tag"></canvas></div>
+  </section>
   <section class="card wide" id="about" aria-labelledby="about-heading">
     <h2 id="about-heading">Über FuelPredict</h2>
     <p>FuelPredict ist ein Einzelprojekt. Die aktuellen Tankstellen und Kraftstoffpreise stammen von Tankerkönig.</p>

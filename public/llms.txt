@@ -6,5 +6,5 @@ Die Startseite enthält derzeit ein Suchformular für Ort, Kraftstoffart und Rad
 
 ## Projekt
 
-- [Quellcode und README](https://github.com/FaisonHD/FuelPredict)
-- [Startseite im Quellcode](https://github.com/FaisonHD/FuelPredict/blob/main/index.html)
+- [Quellcode und README](https://github.com/simonbernhard/FuelPredict)
+- [Startseite im Quellcode](https://github.com/simonbernhard/FuelPredict/blob/main/index.html)

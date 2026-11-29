@@ -2,6 +2,8 @@
 
 FuelPredict ist eine Webanwendung zum Vergleichen von Tankstellenpreisen. Über Ort, Kraftstoffart und Suchradius lassen sich Tankstellen suchen. Geplant sind außerdem Preisverläufe und Prognosen zur Preisentwicklung.
 
+![FuelPredict: Suchformular und Ergebnisliste mit Live-Preisen für Karlsruhe](docs/app-screenshot.png)
+
 ## Funktionen
 
 - Tankstellen nach Ort oder aktuellem Standort suchen.
@@ -11,10 +13,24 @@ FuelPredict ist eine Webanwendung zum Vergleichen von Tankstellenpreisen. Über 
 
 ## Projekt
 
-- **Team:** Einzelprojekt
+- **Team:** Simon Bernhard (Einzelprojekt)
 - **Datenquelle:** [Tankerkönig](https://creativecommons.tankerkoenig.de/)
-- **Technik:** HTML, JavaScript
-- **Repository:** [FuelPredict](https://github.com/FaisonHD/FuelPredict)
+- **Technik:** HTML, JavaScript, Tailwind CSS, Vite, Chart.js; Backend als Vercel Serverless Function
+- **Repository:** [FuelPredict](https://github.com/simonbernhard/FuelPredict)
+
+## API
+
+Preise und Tankstellen kommen von der [Tankerkönig-API](https://creativecommons.tankerkoenig.de/) (Lizenz CC BY 4.0). Ortsnamen und Postleitzahlen werden über Open-Meteo Geocoding und Zippopotam in Koordinaten umgewandelt (beide ohne Key).
+
+- **Key:** nötig und geheim (darf laut Tankerkönig nicht veröffentlicht werden). Er liegt nur in der Vercel-Funktion `api/stations.js`; der Browser ruft `/api/stations` auf.
+- **Limit:** eine Anfrage pro Minute, nur auf Nutzeraktion. Das Backend wartet 60 s zwischen Abfragen, speichert Ergebnisse 65 s zwischen und fasst gleichzeitige gleiche Anfragen zusammen.
+- **CORS:** erlaubt (`Access-Control-Allow-Origin: *`), wegen des geheimen Keys aber nicht genutzt – das Frontend fragt nur die eigene Domain.
+- **Wichtigste Felder:** `price`, `dist`, `name`.
+
+## Bibliothek: Chart.js
+
+Geprüft am 29.11.2026: ca. 16,7 Mio. Downloads/Woche, Version 4.6.2 (23.11.2026), 70,6 kB gzip (bundlephobia), Lizenz MIT.
+Entscheidung: eingebaut für den Tagesverlauf. Es werden nur die Teile für ein Liniendiagramm importiert; der gesamte JS-Bundle liegt damit bei 54,7 kB gzip. Bis echte historische Daten vorliegen, zeigt das Diagramm **simulierte** Preise (typisches Tagesmuster, ausgehend vom aktuellen Preis).
 
 ## Projektideen
 
@@ -62,9 +78,9 @@ Die Regeln `nav a` und `nav a:hover` treffen beim Darüberfahren denselben Link.
 
 ## Online-Version
 
-GitHub Pages: https://faisonhd.github.io/FuelPredict/
+Vercel: https://fuel-predict.vercel.app/
 
-Die Veröffentlichung erfolgt automatisch über GitHub Actions nach einem Push auf `main`. Für die erstmalige Aktivierung muss unter **Settings → Pages → Build and deployment** die Quelle **GitHub Actions** ausgewählt sein.
+Vercel baut und veröffentlicht die Seite automatisch nach jedem Push auf `main`; der Tankerkönig-Key ist dort als Umgebungsvariable hinterlegt. GitHub Actions führt bei jedem Push Tests und Build aus.
 
 ### Browser-Tests
 
@@ -88,10 +104,8 @@ Im Network-Tab waren beim dokumentierten Seitenaufruf keine HTTP-Fehler (4xx ode
 
 ### Lokal und live prüfen
 
-Der dokumentierte Live-Test bestätigt, dass HTML, JavaScript und CSS unter dem GitHub-Pages-Projektpfad geladen werden.
-
-- Vite baut die Dateien nach `dist/`; produktive Dateien werden über den Projektpfad ausgeliefert.
-- GitHub Actions veröffentlicht den Build statt des Quellordners.
+- Vite baut die Dateien nach `dist/`; online wird nur dieser Build ausgeliefert, nicht der Quellordner.
+- Dateien wie `robots.txt` und `sitemap.xml` müssen in `public/` liegen, sonst fehlen sie im Build (live 404).
 - Die Tankstellensuche benötigt zusätzlich das serverseitige `/api/stations`-Backend; GitHub Pages allein kann dieses nicht ausführen.
 
 Ein eigener Server ist nötig, wenn geheime API-Schlüssel oder serverseitige Verarbeitung benötigt werden. GitHub Pages reicht für statische HTML-, CSS- und JavaScript-Dateien.
@@ -104,7 +118,26 @@ npm run dev
 npm run build
 ```
 
+`npm run dev` startet nur das Frontend. Für die Suche mit Live-Daten `.env.example` nach `.env` kopieren, den eigenen Key eintragen und `npx vercel dev` starten.
+
 Vite erstellt beim Build den Ordner `dist/` mit den für die Veröffentlichung benötigten Dateien. `node_modules/` und `dist/` sind in `.gitignore` eingetragen. Die Styles werden mit Tailwind CSS 4 und dem Vite-Plugin erzeugt; nur verwendete Utility-Klassen werden in die gebaute CSS-Datei übernommen.
+
+## Fehlersuche (Baustein t6-fehlersuche)
+
+1. Klick lädt die Seite neu, keine Meldung → Ereignis `"sumbit"` existiert nicht → `"submit"`.
+2. `TypeError` beim Lesen von `value` → `#eingabe` findet nichts, das Feld heißt `id="halt"` → Selektor `#halt`.
+3. `TypeError` bei `appendChild` → `#Liste` findet nichts, IDs unterscheiden Groß-/Kleinschreibung → `#liste`.
+4. Leere Prüfung greift nie → `name.length = 0` ist eine Zuweisung, kein Vergleich → `name.length === 0`.
+5. Zähler zeigt „undefined Haltestellen“ → Tippfehler `lenght` → `length`.
+
+## Sicherheit
+
+1. **Keine Geheimnisse:** Der Tankerkönig-Key steht nur in `.env` (in `.gitignore`) und in den Vercel-Einstellungen. Eine Suche nach dem Key in der Git-Historie (`git log -p -S`) ergab keinen Treffer.
+2. **Fremde Daten als Text:** API-Daten werden per `textContent` ausgegeben, nicht per `innerHTML`. Die Eingabe `<img src=x onerror=alert(1)>` öffnet kein Fenster.
+3. **Eingaben prüfen:** Im Browser per `required`/`minlength`, im Backend zusätzlich Kraftstoff, Radius, Länge und Koordinaten. Ungültige Werte ergeben eine verständliche Meldung (HTTP 400).
+4. **HTTPS:** Die Live-URL und alle API-Aufrufe (Tankerkönig, Zippopotam, Open-Meteo) laufen über `https://`.
+5. **GitHub gehärtet:** 2FA im Account, Dependabot-Alerts und Secret Scanning im Repo aktiviert.
+6. **Saubere Fehler:** Nutzer sehen kurze Meldungen ohne Stacktrace oder interne Details.
 
 ## KI-Log
 

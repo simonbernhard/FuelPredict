@@ -1,5 +1,15 @@
+# Abhängigkeiten & Build
 node_modules/
 dist/
-.env
-.env.*
+
+# Vercel CLI (lokale Projektverknüpfung, vercel dev)
+.vercel/
+
+# Lokale Umgebungsvariablen / API-Keys
+.env*
 !.env.example
+
+# Logs & Systemdateien
+*.log
+.DS_Store
+Thumbs.db

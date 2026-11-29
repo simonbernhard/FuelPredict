@@ -1,4 +1,7 @@
 import '../style.css';
+import { Chart, LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip } from 'chart.js';
+
+Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip);
 
 const form = document.querySelector('#station-search');
 const status = document.querySelector('#search-status');
@@ -6,7 +9,13 @@ const results = document.querySelector('#station-results');
 const nearbyButton = document.querySelector('#nearby-search');
 const openOnly = document.querySelector('#open-only');
 const sortBy = document.querySelector('#sort-by');
+const chartSection = document.querySelector('#day-chart');
+const chartHeading = document.querySelector('#chart-heading');
 const state = { stations: [] };
+let chart = null;
+// Typischer Aufschlag in Cent je Stunde (0–23 Uhr). Seit April 2026 (KPAnG) dürfen Preise nur
+// um 12 Uhr steigen, danach nur sinken: Maximum um 12 Uhr, Minimum kurz vor 12 Uhr.
+const DAY_PATTERN = [4, 4, 3, 3, 3, 3, 2, 2, 2, 1, 1, 0, 12, 11, 10, 9, 9, 8, 7, 6, 6, 5, 5, 4];
 let requestId = 0;
 let locationRequestId = 0;
 let cooldownTimer = null;
@@ -58,6 +67,26 @@ function showCooldown(seconds, id) {
 
 function clearResults() {
   results.replaceChildren();
+  chartSection.hidden = true;
+}
+
+function showDayChart(station) {
+  const now = new Date().getHours();
+  const price = Number(station.price);
+  // Der aktuelle Preis ist der Anker, die übrigen Stunden folgen dem Muster.
+  const prices = DAY_PATTERN.map(cent => Number((price + (cent - DAY_PATTERN[now]) / 100).toFixed(3)));
+  chartHeading.textContent = 'Tagesverlauf: ' + (station.name || station.brand || 'Tankstelle');
+  chartSection.hidden = false;
+  if (chart) chart.destroy();
+  chart = new Chart(document.querySelector('#price-chart'), {
+    type: 'line',
+    data: {
+      labels: DAY_PATTERN.map((_, hour) => hour + ' Uhr'),
+      datasets: [{ label: '€/l (simuliert)', data: prices, borderColor: getComputedStyle(document.documentElement).getPropertyValue('--akzent'), stepped: true }]
+    },
+    options: { maintainAspectRatio: false }
+  });
+  chartSection.scrollIntoView({ behavior: 'smooth' });
 }
 
 function sortStations(stations, mode) {
@@ -98,6 +127,14 @@ function renderStations() {
         + ' · ' + (Number(station.dist) || 0).toFixed(1).replace('.', ',') + ' km'
         + ' · ' + (station.isOpen ? 'Geöffnet' : 'Geschlossen');
       article.append(title, address, info);
+      if (Number.isFinite(price) && price > 0) {
+        const chartButton = document.createElement('button');
+        chartButton.type = 'button';
+        chartButton.className = 'btn btn-secondary';
+        chartButton.textContent = 'Tagesverlauf';
+        chartButton.addEventListener('click', () => showDayChart(station));
+        article.append(chartButton);
+      }
       const lat = Number(station.lat);
       const lng = Number(station.lng);
       if (station.lat != null && station.lng != null &&
