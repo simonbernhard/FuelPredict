@@ -141,5 +141,16 @@ Vite erstellt beim Build den Ordner `dist/` mit den für die Veröffentlichung b
 
 ## KI-Log
 
+| Werkzeug | Wofür benutzt |
+| --- | --- |
+| Codex | Suchlogik, Filter/Sortierung, Speicherung der Einstellungen, API-Funktion mit Cache, Tests |
+| Claude Code | Umstellung auf Vercel, Tagesverlauf mit Chart.js, README-Abschnitte (API, Bibliothek, Sicherheit, Fehlersuche), Spec, AGENTS.md, Fehler 2–5 der Fehlersuche benannt, Erklärungen zu npm, Git und Vite |
+
+**KI hat geholfen:** `robots.txt` und `llms.txt` lieferten live 404. Claude erklärte, dass Vite nur Dateien aus `public/` in den Build kopiert; nach dem Verschieben waren sie erreichbar.
+
+**KI lag falsch:** Claude ging beim Tagesverlauf von mehreren Preiserhöhungen pro Tag aus. Ich habe auf die 12-Uhr-Regel (seit April 2026) hingewiesen; das Muster wurde korrigiert.
+
+**Weitere Einträge:**
+
 - 17.11.2026 – ChatGPT: Abgleich mit Übungsblatt 5 und 6, Auslagerung der Suchlogik und Speicherung der Filtereinstellungen. Die Änderungen wurden im Repository überprüft, ein Browser-Test steht noch aus.
 - 17.11.2026 – ChatGPT stufte das Deployment zunächst als erledigt ein. Beim Lesen des Quellcodes fiel auf, dass `/api/stations` serverseitig ausgeführt werden muss und GitHub Pages dies nicht unterstützt. Die Bewertung gilt deshalb nur für die statische Oberfläche, nicht für die gesamte Anwendung.
